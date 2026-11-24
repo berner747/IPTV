@@ -9,8 +9,6 @@ struct MoviesView: View {
     @State private var searchText = ""
     @State private var isLoading = true
     @State private var errorMessage: String?
-    @State private var selectedMovie: VODItem?
-
     private let columns = [
         GridItem(.adaptive(minimum: 110), spacing: 14)
     ]
@@ -64,9 +62,7 @@ struct MoviesView: View {
                         ScrollView {
                             LazyVGrid(columns: columns, spacing: 18) {
                                 ForEach(filteredMovies) { movie in
-                                    Button {
-                                        selectedMovie = movie
-                                    } label: {
+                                    NavigationLink(value: movie) {
                                         PosterCard(
                                             title: movie.name,
                                             subtitle: movie.rating.map { "★ \($0)" },
@@ -82,7 +78,7 @@ struct MoviesView: View {
                 }
             }
             .navigationTitle("Movies")
-            .navigationDestination(item: $selectedMovie) { movie in
+            .navigationDestination(for: VODItem.self) { movie in
                 MovieDetailView(movie: movie)
             }
             .task {

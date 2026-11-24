@@ -9,8 +9,6 @@ struct SeriesView: View {
     @State private var searchText = ""
     @State private var isLoading = true
     @State private var errorMessage: String?
-    @State private var selectedSeries: SeriesItem?
-
     private let columns = [
         GridItem(.adaptive(minimum: 110), spacing: 14)
     ]
@@ -64,9 +62,7 @@ struct SeriesView: View {
                         ScrollView {
                             LazyVGrid(columns: columns, spacing: 18) {
                                 ForEach(filteredSeries) { item in
-                                    Button {
-                                        selectedSeries = item
-                                    } label: {
+                                    NavigationLink(value: item) {
                                         PosterCard(
                                             title: item.name,
                                             subtitle: item.rating.map { "★ \($0)" },
@@ -82,7 +78,7 @@ struct SeriesView: View {
                 }
             }
             .navigationTitle("Series")
-            .navigationDestination(item: $selectedSeries) { item in
+            .navigationDestination(for: SeriesItem.self) { item in
                 SeriesDetailView(series: item)
             }
             .task {
