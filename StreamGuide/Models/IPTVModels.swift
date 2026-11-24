@@ -18,17 +18,42 @@ struct UserInfo: Decodable {
     let activeCons: String?
     let maxConnections: String?
     let message: String?
+    let auth: Int?
 
     enum CodingKeys: String, CodingKey {
-        case username, status, message
+        case username, status, message, auth
         case expDate = "exp_date"
         case isTrial = "is_trial"
         case activeCons = "active_cons"
         case maxConnections = "max_connections"
     }
 
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        username = try? container.decode(String.self, forKey: .username)
+        status = try? container.decode(String.self, forKey: .status)
+        expDate = try? container.decodeFlexibleString(forKey: .expDate)
+        isTrial = try? container.decodeFlexibleString(forKey: .isTrial)
+        activeCons = try? container.decodeFlexibleString(forKey: .activeCons)
+        maxConnections = try? container.decodeFlexibleString(forKey: .maxConnections)
+        message = try? container.decode(String.self, forKey: .message)
+        if let intAuth = try? container.decode(Int.self, forKey: .auth) {
+            auth = intAuth
+        } else if let stringAuth = try? container.decode(String.self, forKey: .auth), let value = Int(stringAuth) {
+            auth = value
+        } else {
+            auth = nil
+        }
+    }
+
     var isActive: Bool {
-        (status ?? "").lowercased() == "active"
+        if let auth, auth == 0 {
+            return false
+        }
+        if let status, !status.isEmpty {
+            return status.lowercased() == "active"
+        }
+        return auth == 1 || username != nil
     }
 }
 

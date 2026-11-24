@@ -37,10 +37,7 @@ final class IPTVSession: ObservableObject {
         let api = XtreamAPIClient(credentials: credentials)
         let auth = try await api.authenticate()
 
-        guard let user = auth.userInfo else {
-            throw APIError.authenticationFailed
-        }
-        if let status = user.status, !status.isEmpty, !user.isActive {
+        guard let user = auth.userInfo, user.isActive else {
             throw APIError.authenticationFailed
         }
 
