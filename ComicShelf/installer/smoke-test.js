@@ -1,10 +1,11 @@
 'use strict';
 /**
  * End-to-end check of an installed ComicShelf on Windows (used by CI after a silent install).
- * Run with the bundled runtime, from a checkout of the repository:
+ * Run from a checkout of the repository with a separate Node.js 22+ (not the installed node.exe, which
+ * Windows would lock, so the uninstaller could not remove it):
  *
  *   set NODE_PATH=%LOCALAPPDATA%\Programs\ComicShelf\app\node_modules
- *   "%LOCALAPPDATA%\Programs\ComicShelf\node\node.exe" ComicShelf\installer\smoke-test.js
+ *   node ComicShelf\installer\smoke-test.js
  *
  * Launches ComicShelf.exe, imports a CBZ, a CBR and a batch ZIP, reads pages, checks the library was
  * organised, stops the app with "ComicShelf.exe --stop", then runs the uninstaller and checks it cleaned up.
@@ -133,7 +134,8 @@ function runExe(file, args = []) {
 
   step('Uninstall');
   await runExe(path.join(INSTALL, 'Uninstall.exe'), ['/S']);
-  await waitFor(() => !fs.existsSync(path.join(INSTALL, 'node')), 'uninstaller', 60000);
+  await waitFor(() => !fs.existsSync(path.join(INSTALL, 'node')) && !fs.existsSync(path.join(INSTALL, 'app')), 'uninstaller', 60000);
+  assert.ok(!fs.existsSync(path.join(INSTALL, 'ComicShelf.exe')), 'launcher should be removed');
   assert.ok(!fs.existsSync(startMenu), 'Start menu folder should be removed');
   assert.ok(fs.existsSync(path.join(DATA, 'library.db')), 'user data must be kept');
   console.log('ok  program removed, library data kept');

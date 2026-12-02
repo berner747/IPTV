@@ -46,6 +46,11 @@ jobs:
         with:
           name: ComicShelf-Setup
           path: dist
+      # The test runs on a separate Node.js: running it on the installed node.exe would lock that file
+      # and stop the uninstaller from removing it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Silent install
         shell: pwsh
         run: |
@@ -56,7 +61,7 @@ jobs:
         shell: pwsh
         run: |
           $env:NODE_PATH = "$env:LOCALAPPDATA\Programs\ComicShelf\app\node_modules"
-          & "$env:LOCALAPPDATA\Programs\ComicShelf\node\node.exe" ComicShelf\installer\smoke-test.js
+          node ComicShelf\installer\smoke-test.js
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   release:
