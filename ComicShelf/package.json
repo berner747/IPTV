@@ -1,0 +1,29 @@
+{
+  "name": "comicshelf",
+  "version": "1.0.0",
+  "description": "An iTunes-style library and reader for comic book files (.cbr/.cbz), with ComicVine identification.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js --open",
+    "serve": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "multer": "^2.5.0",
+    "node-unrar-js": "^2.0.2",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.35.6"
+  },
+  "bin": {
+    "comicshelf": "bin/comicshelf.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
