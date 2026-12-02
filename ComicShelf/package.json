@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js --open",
     "serve": "node src/server.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "build:win": "node installer/build-windows.js"
   },
   "license": "MIT",
   "dependencies": {

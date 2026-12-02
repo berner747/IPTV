@@ -8,7 +8,42 @@ It runs locally: a small Node.js server keeps your library, and you use it in yo
 `http://localhost:4567`. It works on macOS, Windows and Linux, and you don't need to install `unrar`
 (RAR support is built in through WebAssembly).
 
-## Quick start
+## Install on Windows
+
+Download **`ComicShelf-Setup-<version>.exe`** and run it. You can get it from the repository's
+GitHub Releases, from the *ComicShelf-Setup* artifact of the "ComicShelf Windows installer" Actions run, or by
+building it yourself (see below).
+
+- It installs for your user account only (into `%LOCALAPPDATA%\Programs\ComicShelf`), so **no administrator
+  rights** are needed. Node.js is bundled, so there is nothing else to install.
+- It adds Start menu entries **ComicShelf**, **Stop ComicShelf** and **Uninstall ComicShelf**, and optionally a
+  desktop shortcut.
+- **ComicShelf** starts the app in the background (no console window) and opens it in your default browser.
+  Launching it again while it is running just opens the browser again. To stop it, use *Settings → Quit ComicShelf*
+  or the *Stop ComicShelf* shortcut.
+- Your comics and library live in `C:\Users\<you>\ComicShelf`, and the log is `ComicShelf\comicshelf.log` in the
+  same folder. **Uninstalling never deletes them.** Updating means running a newer installer over the old one.
+- The installer isn't code-signed, so Windows SmartScreen may say *"Windows protected your PC"*. Click
+  **More info → Run anyway**.
+
+### Building the installer
+
+```bash
+cd ComicShelf
+npm install
+npm run build:win     # → dist/ComicShelf-Setup-<version>.exe
+```
+
+This needs NSIS's `makensis` (`apt install nsis`, `brew install makensis`, or <https://nsis.sourceforge.io> on
+Windows). The script downloads the official Node.js Windows runtime and checks its SHA-256 checksum. It then
+installs the Windows builds of the dependencies and compiles the `ComicShelf.exe` launcher and the installer.
+
+CI (`.github/workflows/comicshelf-windows.yml`) runs the tests and builds the installer. It then installs it on a
+real Windows runner and runs `installer/smoke-test.js`, which launches the app, imports CBZ/CBR/batch files, reads
+pages, stops the app and uninstalls it. Pushing a tag such as `comicshelf-v1.0.0` publishes the installer as a
+GitHub Release.
+
+## Quick start (any OS, from source)
 
 Requires **Node.js 22.13 or newer**.
 
@@ -144,8 +179,10 @@ The tests build real CBZ and CBR fixtures, including a minimal RAR4 writer in `t
 `rar` binary is needed. ComicVine is replaced by a fake in `test/helpers/fakecv.js`.
 
 ```
+installer/       Windows installer (NSIS scripts, build script, Windows smoke test)
 src/
   server.js      Express app + REST API
+  launcher.js    desktop launcher: single instance, free-port pick, log file, --stop
   library.js     import, batch expansion, identification, organising, queries, reading progress
   archive.js     ZIP/RAR access, format sniffing, page ordering, ComicInfo.xml
   parser.js      filename → series / issue / volume / year

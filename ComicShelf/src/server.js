@@ -6,7 +6,22 @@ const express = require('express');
 const multer = require('multer');
 const { Library, httpError } = require('./library');
 
-function createApp(lib) {
+const DRIVES = '::drives';
+
+/** Windows drive roots that exist (C:\, D:\, ...). */
+async function listDrives() {
+  const out = [];
+  for (const l of 'CDEFGHIJKLMNOPQRSTUVWXYZAB') {
+    const root = `${l}:\\`;
+    try {
+      await fs.promises.access(root);
+      out.push({ name: `${l}:`, path: root });
+    } catch { /* not present */ }
+  }
+  return out;
+}
+
+function createApp(lib, { onQuit } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '2mb' }));
@@ -106,16 +121,32 @@ function createApp(lib) {
     return jobSummary(lib.startUploadImport(files));
   }));
   api.get('/fs/list', wrap(async (req) => {
+    if (req.query.path === DRIVES) {
+      return { path: '', parent: null, dirs: await listDrives(), comics: 0, drives: true };
+    }
     const dir = path.resolve((req.query.path || os.homedir()).replace(/^~(?=$|[\\/])/, os.homedir()));
     const entries = await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => {
       throw httpError(400, `Cannot read ${dir}`);
     });
+    const isRoot = path.dirname(dir) === dir;
     return {
       path: dir,
-      parent: path.dirname(dir) !== dir ? path.dirname(dir) : null,
-      dirs: entries.filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name).sort((a, b) => a.localeCompare(b)),
+      // On Windows, going up from a drive root shows the list of drives
+      parent: !isRoot ? path.dirname(dir) : process.platform === 'win32' ? DRIVES : null,
+      dirs: entries
+        .filter((e) => e.isDirectory() && !e.name.startsWith('.') && !e.name.startsWith('$'))
+        .map((e) => ({ name: e.name, path: path.join(dir, e.name) }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
       comics: entries.filter((e) => e.isFile() && /\.(cbr|cbz|zip|rar)$/i.test(e.name)).length,
     };
+  }));
+
+  // ---- app control (used by the desktop launcher)
+  api.get('/ping', wrap(() => ({ app: 'comicshelf', pid: process.pid, desktop: Boolean(onQuit) })));
+  api.post('/app/quit', wrap((req, res) => {
+    if (!onQuit) throw httpError(400, 'Quit is only available in the desktop app.');
+    res.json({ ok: true });
+    setTimeout(onQuit, 100);
   }));
 
   // ---- jobs & settings
@@ -148,25 +179,41 @@ function jobSummary(job) {
   return rest;
 }
 
-function main() {
+/**
+ * Start the server. Resolves with { url, port, close } once listening.
+ * @param {object} [opts] { port, open, desktop }
+ */
+function main(opts = {}) {
   const dataDir = path.resolve(process.env.COMICSHELF_DATA || path.join(os.homedir(), 'ComicShelf'));
-  const port = parseInt(process.env.PORT || '4567', 10);
+  const port = opts.port || parseInt(process.env.PORT || '4567', 10);
   const host = process.env.COMICSHELF_ALLOW_REMOTE === '1' ? '0.0.0.0' : '127.0.0.1';
+  const open = opts.open ?? process.argv.includes('--open');
   const lib = new Library({ dataDir });
-  const app = createApp(lib);
-  app.listen(port, host, () => {
-    const url = `http://localhost:${port}`;
-    console.log(`\n  ComicShelf is running → ${url}`);
-    console.log(`  Data folder:    ${dataDir}`);
-    console.log(`  Library folder: ${lib.libraryDir}\n`);
-    if (process.argv.includes('--open')) openBrowser(url);
-  });
+  let server;
   const shutdown = () => {
+    if (server) server.close();
     lib.close();
     process.exit(0);
   };
+  const app = createApp(lib, { onQuit: opts.desktop ? shutdown : null });
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+  return new Promise((resolve, reject) => {
+    // http.createServer + listen: Express 5's app.listen() calls back even when listening fails
+    server = require('http').createServer(app);
+    server.listen(port, host, () => {
+      const url = `http://localhost:${port}`;
+      console.log(`\n  ComicShelf is running → ${url}`);
+      console.log(`  Data folder:    ${dataDir}`);
+      console.log(`  Library folder: ${lib.libraryDir}\n`);
+      if (open) openBrowser(url);
+      resolve({ url, port, close: shutdown });
+    });
+    server.on('error', (e) => {
+      lib.close();
+      reject(e);
+    });
+  });
 }
 
 function openBrowser(url) {
@@ -176,6 +223,11 @@ function openBrowser(url) {
   spawn(cmd, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
 }
 
-if (require.main === module || process.argv.includes('--open')) main();
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e.code === 'EADDRINUSE' ? `Port already in use. Set PORT to another number.` : e);
+    process.exit(1);
+  });
+}
 
-module.exports = { createApp };
+module.exports = { createApp, main, openBrowser };

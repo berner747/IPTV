@@ -871,11 +871,11 @@ function openImport() {
   const browse = async (p) => {
     try {
       const r = await api(`/fs/list${qs({ path: p })}`);
-      pathInput.value = r.path;
+      if (!r.drives) pathInput.value = r.path;
       browser.replaceChildren(
-        r.parent ? h('div.fb-row', { onclick: () => browse(r.parent) }, icon('chevronL'), '..') : '',
-        ...r.dirs.map((d) => h('div.fb-row', { onclick: () => browse(`${r.path}/${d}`) }, icon('folder'), d)),
-        h('div.fb-row', { style: { cursor: 'default', color: 'var(--text-3)' } }, `${r.comics} comic file${r.comics === 1 ? '' : 's'} directly in this folder`));
+        r.parent ? h('div.fb-row', { onclick: () => browse(r.parent) }, icon('chevronL'), r.parent === '::drives' ? 'Drives' : '..') : '',
+        ...r.dirs.map((d) => h('div.fb-row', { onclick: () => browse(d.path) }, icon('folder'), d.name)),
+        r.drives ? '' : h('div.fb-row', { style: { cursor: 'default', color: 'var(--text-3)' } }, `${r.comics} comic file${r.comics === 1 ? '' : 's'} directly in this folder`));
     } catch (e) { browser.replaceChildren(h('div.fb-row', e.message)); }
   };
 
@@ -1055,10 +1055,23 @@ async function openSettings() {
         h('button.btn', { onclick: () => { m.close(); identifyAll(false); } }, icon('wand'), 'Identify unidentified'),
         h('button.btn', { onclick: () => maint('/library/organize-all', 'Organising') }, icon('folder'), 'Organise all files'),
         h('button.btn', { onclick: () => maint('/library/prune', 'Cleanup') }, icon('refresh'), 'Remove missing files')),
+      state.desktop ? h('div.section-title', 'Application') : null,
+      state.desktop ? h('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' } },
+        h('button.btn.danger', { onclick: quitApp }, icon('x'), 'Quit ComicShelf'),
+        h('span.hint', 'Stops the background server. Start it again from the Start menu or desktop shortcut.')) : null,
       h('div.hint', `Cover hashing (better matching): ${state.stats.imaging ? 'enabled' : 'unavailable — install the optional "sharp" package'}`),
     ],
     footer: [h('button.btn', { onclick: () => m.close() }, 'Cancel'), h('button.btn.primary', { onclick: save }, 'Save')],
   });
+}
+
+async function quitApp() {
+  const ok = await confirmDialog({ title: 'Quit ComicShelf?', message: 'The ComicShelf server will stop. Running imports or identification will be interrupted.', confirm: 'Quit', danger: true });
+  if (!ok) return;
+  try { await api('/app/quit', { method: 'POST' }); } catch { /* server is going away */ }
+  document.body.replaceChildren(h('div.empty', { style: { height: '100vh' } }, h('div',
+    h('div.art', icon('book')), h('h2', 'ComicShelf has stopped'),
+    h('p', 'You can close this tab. Start ComicShelf again from the Start menu or the desktop shortcut.'))));
 }
 
 // ================================================================ jobs
@@ -1194,6 +1207,7 @@ document.addEventListener('keydown', (e) => {
   applyViewMode();
   await loadStats();
   api('/settings').then((s) => { state.settings = s; }).catch(() => {});
+  api('/ping').then((p) => { state.desktop = p.desktop; }).catch(() => {});
   await render();
   pollJobs();
   const params = new URLSearchParams(location.search);
