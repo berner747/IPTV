@@ -293,7 +293,23 @@ export class GameClient {
   }
 
   quit() {
-    if (!this.ended && this.me && this.me.alive && !this.game.over && !confirm('Leave this game?')) return;
+    // Ask for a second click rather than confirm(): sandboxed frames block dialogs.
+    const btn = document.getElementById('btn-quit');
+    const reset = () => {
+      clearTimeout(this.quitTimer);
+      this.quitArmed = false;
+      btn.textContent = '✕ Quit';
+      btn.classList.remove('danger');
+    };
+    const inProgress = !this.ended && this.me && this.me.alive && !this.game.over;
+    if (inProgress && !this.quitArmed) {
+      this.quitArmed = true;
+      btn.textContent = 'Click again to quit';
+      btn.classList.add('danger');
+      this.quitTimer = setTimeout(reset, 3000);
+      return;
+    }
+    reset();
     this.onExit();
   }
 

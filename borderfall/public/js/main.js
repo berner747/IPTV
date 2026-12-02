@@ -3,6 +3,8 @@ import { GameClient, LocalTurnSource, RemoteTurnSource } from './client.js';
 
 const $ = (id) => document.getElementById(id);
 const net = new Net();
+const OFFLINE = !!window.BORDERFALL_OFFLINE;
+const joinParam = OFFLINE ? null : new URLSearchParams(location.search).get('join');
 let current = null; // active GameClient
 let lobbyState = null;
 
@@ -64,6 +66,7 @@ function startGame(opts) {
       current = null;
       if (opts.net) net.send({ t: 'leave' });
       showScreen('menu');
+      if (OFFLINE) return;
       refreshLobbies();
       history.replaceState(null, '', location.pathname);
     },
@@ -198,8 +201,10 @@ net.on('start', (m) => {
 
 // ---------------------------------------------------------------- boot
 showScreen('menu');
-const joinParam = new URLSearchParams(location.search).get('join');
-if (joinParam) {
+if (OFFLINE) {
+  // Standalone single-player build: there is no game server to talk to.
+  $('mp-card').hidden = true;
+} else if (joinParam) {
   $('join-code').value = joinParam.toUpperCase();
   if ($('name').value) joinLobby(joinParam);
   else refreshLobbies();
