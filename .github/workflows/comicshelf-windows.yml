@@ -7,6 +7,9 @@ on:
       - 'ComicShelf/**'
       - '.github/workflows/comicshelf-windows.yml'
     tags: ['comicshelf-v*']
+  # Publishing a release on GitHub (with any tag name) builds, tests and attaches the installer
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -66,7 +69,7 @@ jobs:
 
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/comicshelf-v')
+    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/comicshelf-v')
     needs: windows-smoke-test
     runs-on: ubuntu-latest
     steps:
@@ -77,8 +80,9 @@ jobs:
       - name: Create GitHub release with the installer
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           # The release may already exist (e.g. created by hand); then just (re)attach the tested installer
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "ComicShelf ${GITHUB_REF_NAME#comicshelf-v}" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" dist/*.exe --repo "$GITHUB_REPOSITORY" --clobber
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "ComicShelf ${TAG#comicshelf-v}" --generate-notes
+          gh release upload "$TAG" dist/*.exe --repo "$GITHUB_REPOSITORY" --clobber
