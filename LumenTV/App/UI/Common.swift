@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 
 enum Theme {
@@ -219,7 +220,19 @@ extension View {
 
 /// Asks iOS to turn the screen, for the full-screen buttons.
 @MainActor
-func rotate(to landscape: Bool) {
-    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-    scene?.requestGeometryUpdate(.iOS(interfaceOrientations: landscape ? .landscape : .portrait))
+@MainActor func rotate(to landscape: Bool) {
+    rotation?.cancel()
+    // iOS ignores the request while a screen is still sliding in or out, so ask again until it takes.
+    rotation = Task {
+        for _ in 0..<8 {
+            guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+            if scene.interfaceOrientation.isLandscape == landscape { return }
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: landscape ? .landscape : .portrait)) { log.error("Rotation refused: \($0)") }
+            try? await Task.sleep(for: .milliseconds(400))
+            if Task.isCancelled { return }
+        }
+    }
 }
+@MainActor private var rotation: Task<Void, Never>?
+
+let log = Logger(subsystem: "com.lumentv.app", category: "app")

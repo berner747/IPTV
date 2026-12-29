@@ -54,7 +54,9 @@ jobs:
             | tee ~/test.log | grep -E "error:|Test Case.*(passed|failed)|Executed|\*\* "
       - name: Show the screen at each failure
         if: failure()
-        run: sed -n '/SCREEN-BEGIN/,/SCREEN-END/p' ~/test.log | cut -c1-220 | head -600 || true
+        run: |
+          xcrun simctl spawn booted log show --last 15m --info --style compact --predicate 'subsystem == "com.lumentv.app"' | cut -c1-250 | tail -150 || true
+          sed -n '/SCREEN-BEGIN/,/SCREEN-END/p' ~/test.log | cut -c1-220 | head -600 || true
       - name: Collect screenshots
         if: always()
         run: |

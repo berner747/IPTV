@@ -20,7 +20,7 @@ final class Playback: NSObject {
         let name: String
     }
 
-    private(set) var state: State = .idle
+    private(set) var state: State = .idle { didSet { if state != oldValue { log.info("Player: \(String(describing: self.state), privacy: .public)") } } }
     private(set) var isPaused = false
     private(set) var isLive = false
     /// Position and duration in seconds; duration is 0 until known.

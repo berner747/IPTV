@@ -7,7 +7,10 @@ struct LumenTVApp: App {
 
     init() {
         #if DEBUG
-        if CommandLine.arguments.contains("-resetForTests") { Store.resetForTests() }
+        if CommandLine.arguments.contains("-resetForTests") {
+            Store.resetForTests()
+            StallMonitor.start()
+        }
         #endif
         _model = State(initialValue: AppModel())
     }
@@ -25,6 +28,26 @@ struct LumenTVApp: App {
         }
     }
 }
+
+#if DEBUG
+/// Logs whenever the main thread is stuck, so a frozen screen shows up in the test logs.
+enum StallMonitor {
+    static func start() {
+        Thread.detachNewThread {
+            while true {
+                let asked = Date(), answered = DispatchSemaphore(value: 0)
+                DispatchQueue.main.async { answered.signal() }
+                if answered.wait(timeout: .now() + 1) == .timedOut {
+                    log.error("Main thread stuck")
+                    answered.wait()
+                    log.error("Main thread freed after \(Date().timeIntervalSince(asked), privacy: .public) s")
+                }
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+        }
+    }
+}
+#endif
 
 struct RootView: View {
     @Environment(AppModel.self) private var model

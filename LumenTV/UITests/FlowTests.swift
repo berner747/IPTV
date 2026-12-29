@@ -143,7 +143,10 @@ final class FlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Dolby'")).firstMatch.tap()
         find(app.buttons["Pause"], 40)
         Thread.sleep(forTimeInterval: 1.5)
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(window.width, window.height, "videos open sideways")
         shot("09-episode")
+        if !app.buttons["Back"].exists { app.buttons["vodStage"].tap() } // the controls hide themselves
         find(app.buttons["Back"])
         app.buttons["Back"].tap()
 
