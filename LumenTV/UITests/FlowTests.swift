@@ -16,8 +16,10 @@ final class FlowTests: XCTestCase {
     override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
 
     /// Puts what was on screen into the log, so a failure can be read without the screenshots.
-    override func record(_ issue: XCTIssue) {
-        print("SCREEN-BEGIN \(name)\n\(app.debugDescription)\n--- system\n\(system.debugDescription)\nSCREEN-END")
+    nonisolated override func record(_ issue: XCTIssue) {
+        MainActor.assumeIsolated {
+            print("SCREEN-BEGIN \(name)\n\(app.debugDescription)\n--- system\n\(system.debugDescription)\nSCREEN-END")
+        }
         super.record(issue)
     }
 
