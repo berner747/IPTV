@@ -31,7 +31,7 @@ final class Playback: NSObject {
     /// The view VLC draws into. It moves between the live screen and the movie player.
     @ObservationIgnored let surface = UIView()
 
-    @ObservationIgnored private let player = VLCMediaPlayer(options: ["--no-video-title-show"])!
+    @ObservationIgnored private let player = VLCMediaPlayer(options: ["--no-video-title-show"])
     @ObservationIgnored private var candidates: [URL] = []
     @ObservationIgnored private var index = 0
     @ObservationIgnored private var startAt = 0.0

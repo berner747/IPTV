@@ -417,9 +417,10 @@ final class AppModel {
     func play(_ s: Series, _ episodes: [Episode], _ i: Int) {
         guard episodes.indices.contains(i) else { return }
         let ep = episodes[i], p = progress["e:\(ep.id)"]
-        open(VodRequest(key: "e:\(ep.id)", title: "\(s.name) · S\(ep.season) E\(ep.num) · \(ep.title)", url: ep.url,
-                        startAt: p?.partial == true ? p!.t : 0, seriesId: s.id,
-                        next: i + 1 < episodes.count ? { [weak self] in self?.play(s, episodes, i + 1) } : nil))
+        var req = VodRequest(key: "e:\(ep.id)", title: "\(s.name) · S\(ep.season) E\(ep.num) · \(ep.title)", url: ep.url, seriesId: s.id)
+        if let p, p.partial { req.startAt = p.t }
+        if i + 1 < episodes.count { req.next = { [weak self] in self?.play(s, episodes, i + 1) } }
+        open(req)
     }
 
     private func open(_ req: VodRequest) {
