@@ -220,7 +220,7 @@ extension View {
 
 /// Asks iOS to turn the screen, for the full-screen buttons.
 @MainActor
-@MainActor func rotate(to landscape: Bool) {
+func rotate(to landscape: Bool) {
     rotation?.cancel()
     // iOS ignores the request while a screen is still sliding in or out, so ask again until it takes.
     rotation = Task {
