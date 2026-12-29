@@ -4,6 +4,7 @@ import XCTest
 @MainActor
 final class FlowTests: XCTestCase {
     private let app = XCUIApplication()
+    private let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -13,6 +14,12 @@ final class FlowTests: XCTestCase {
     }
 
     override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
+
+    /// Puts what was on screen into the log, so a failure can be read without the screenshots.
+    override func record(_ issue: XCTIssue) {
+        print("SCREEN-BEGIN \(name)\n\(app.debugDescription)\n--- system\n\(system.debugDescription)\nSCREEN-END")
+        super.record(issue)
+    }
 
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -51,6 +58,18 @@ final class FlowTests: XCTestCase {
         shot("01-add-service")
         app.buttons["Connect"].tap()
         find(app.buttons["channel-1"])
+        dismissSavePassword()
+    }
+
+    /// iOS offers to save the password after signing in, and its sheet covers the app.
+    private func dismissSavePassword() {
+        for _ in 0..<10 {
+            for owner in [app, system] where owner.buttons["Not Now"].exists {
+                owner.buttons["Not Now"].tap()
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
     }
 
     private func waitForPlaying() {

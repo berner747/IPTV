@@ -64,6 +64,9 @@ jobs:
             -destination "id=$DEVICE" -derivedDataPath ~/dd -clonedSourcePackagesDirPath ~/spm \
             -parallel-testing-enabled NO -resultBundlePath ~/result.xcresult 2>&1 \
             | tee ~/test.log | grep -E "error:|Test Case.*(passed|failed)|Executed|\*\* "
+      - name: Show the screen at each failure
+        if: failure()
+        run: sed -n '/SCREEN-BEGIN/,/SCREEN-END/p' ~/test.log | cut -c1-220 | head -600 || true
       - name: Collect screenshots
         if: always()
         run: |

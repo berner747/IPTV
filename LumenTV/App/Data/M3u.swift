@@ -24,7 +24,8 @@ enum M3u {
     private static let videoExt: Set<String> = ["mp4", "mkv", "webm", "mov", "m4v", "avi", "wmv", "mpg", "mpeg"]
 
     static func ext(of url: String) -> String {
-        let path = url.prefix { $0 != "?" && $0 != "#" }
+        let full = url.prefix { $0 != "?" && $0 != "#" }
+        let path = full.range(of: "://").map { full[$0.upperBound...] } ?? full // so a bare host has no extension
         guard let dot = path.lastIndex(of: "."), let slash = path.lastIndex(of: "/"), dot > slash else { return "" }
         let e = path[path.index(after: dot)...].lowercased()
         return (2...5).contains(e.count) && e.allSatisfy { $0.isLetter || $0.isNumber } ? e : ""
