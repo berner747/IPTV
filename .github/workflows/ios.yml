@@ -6,6 +6,7 @@ on:
       - "StreamGuide/**"
       - "StreamGuide.xcodeproj/**"
       - "LumenTV/**"
+      - "!**.md"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 
