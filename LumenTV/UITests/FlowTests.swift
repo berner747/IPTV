@@ -1,17 +1,18 @@
 import XCTest
 
 /// Walks through the app the way a person would, against TestSupport/mock_xtream.py on port 8790.
+@MainActor
 final class FlowTests: XCTestCase {
     private let app = XCUIApplication()
 
-    override func setUp() {
+    override func setUp() async throws {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = ["-resetForTests"]
         app.launch()
     }
 
-    override func tearDown() { XCUIDevice.shared.orientation = .portrait }
+    override func tearDown() async throws { XCUIDevice.shared.orientation = .portrait }
 
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -34,7 +35,7 @@ final class FlowTests: XCTestCase {
     }
 
     private func text(_ containing: String) -> XCUIElement {
-        app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", containing)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", containing)).firstMatch
     }
 
     private func signIn(password: String = "demo") {
@@ -53,9 +54,7 @@ final class FlowTests: XCTestCase {
     }
 
     private func waitForPlaying() {
-        let playing = NSPredicate(format: "value == 'Playing'")
-        let stage = app.descendants(matching: .any).matching(playing).firstMatch
-        find(stage, 40)
+        find(app.buttons.matching(NSPredicate(format: "identifier == 'stage' AND value == 'Playing'")).firstMatch, 40)
     }
 
     func testWrongPassword() {
@@ -112,13 +111,13 @@ final class FlowTests: XCTestCase {
     func testShowsAndMovies() {
         connect()
         app.tabBars.buttons["TV Shows"].tap()
-        let show = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Test Show'")).firstMatch
+        let show = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Show'")).firstMatch
         find(show)
         XCTAssertFalse(text("Dizi").exists)
         show.tap()
         find(app.buttons["Play S1 E1"])
         shot("08-show")
-        app.buttons.containing(NSPredicate(format: "label CONTAINS 'Dolby'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Dolby'")).firstMatch.tap()
         find(app.buttons["Pause"], 40)
         Thread.sleep(forTimeInterval: 1.5)
         shot("09-episode")
@@ -126,7 +125,7 @@ final class FlowTests: XCTestCase {
         app.buttons["Back"].tap()
 
         app.tabBars.buttons["Movies"].tap()
-        let movie = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Test Movie One'")).firstMatch
+        let movie = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Movie One'")).firstMatch
         find(movie)
         shot("10-movies")
         movie.tap()
@@ -137,10 +136,10 @@ final class FlowTests: XCTestCase {
         find(text("In use"))
         find(text("Active"))
         shot("12-settings")
-        app.buttons.containing(NSPredicate(format: "label CONTAINS 'Live TV categories'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Live TV categories'")).firstMatch.tap()
         find(text("2 of 4 shown"))
         shot("13-hide-categories")
-        app.buttons.containing(NSPredicate(format: "label CONTAINS 'FILMS'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'FILMS'")).firstMatch.tap()
         app.buttons["Save"].tap()
         app.tabBars.buttons["Live TV"].tap()
         find(text("All channels (35)"))

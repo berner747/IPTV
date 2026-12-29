@@ -58,6 +58,7 @@ private struct PlayerStage: View {
                 .accessibilityElement()
                 .accessibilityLabel("Video")
                 .accessibilityIdentifier("stage")
+                .accessibilityValue(model.playback.state == .playing ? "Playing" : "Not playing")
                 .accessibilityAddTraits(.isButton)
 
             switch model.playback.state {
@@ -97,8 +98,6 @@ private struct PlayerStage: View {
             controls = false
             overlayGuide = false
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityValue(model.playback.state == .playing ? "Playing" : "Not playing")
     }
 
     private var buttons: some View {

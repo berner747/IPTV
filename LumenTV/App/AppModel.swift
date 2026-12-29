@@ -48,7 +48,7 @@ struct Option: Identifiable, Hashable {
 final class AppModel {
     let playback = Playback()
 
-    var tab: AppTab {
+    var tab = AppTab.live {
         didSet { if tab != oldValue { tabChanged(from: oldValue) } }
     }
     var toast: String?
@@ -61,11 +61,10 @@ final class AppModel {
     init() {
         let active = sources.first { $0.id == Store.activeId } ?? sources.first
         source = active
-        tab = active == nil ? .settings : .live
         repo = active.map(Repo.init)
         readPerSource()
         playback.onEnded = { [weak self] in self?.vodEnded() }
-        if active != nil { loadLive() }
+        if active == nil { tab = .settings } else { loadLive() }
     }
 
     private func readPerSource() {

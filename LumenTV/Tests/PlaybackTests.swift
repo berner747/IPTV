@@ -20,7 +20,7 @@ final class PlaybackTests: XCTestCase {
         return p
     }
 
-    private func wait(_ seconds: Double = 30, _ what: String, until done: () -> Bool) async throws {
+    private func wait(_ what: String, seconds: Double = 30, until done: () -> Bool) async throws {
         let end = Date().addingTimeInterval(seconds)
         while !done() {
             if Date() > end { return XCTFail("Timed out: \(what)") }
