@@ -152,9 +152,10 @@ final class FlowTests: XCTestCase {
         waitForPlaying()
 
         app.terminate()
-        app.launchArguments = ["-testPurchases", "-daysLater", "8"]
+        // Wiping the app's data is what deleting and reinstalling it does. The trial must not start over.
+        app.launchArguments = ["-resetForTests", "-testPurchases", "-daysLater", "8"]
         app.launch()
-        find(app.buttons["channel-4"])
+        connect()
         app.buttons["channel-4"].tap()
         find(app.buttons["Unlock forever for $9.99"])
         XCTAssertFalse(app.buttons["Start 7-day free trial"].exists)
@@ -182,7 +183,9 @@ final class FlowTests: XCTestCase {
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(window.width, window.height, "videos open sideways")
         shot("09-episode")
-        if !app.buttons["Back"].exists { app.buttons["vodStage"].tap() } // the controls hide themselves
+        // The controls hide themselves after a few seconds. Wait for that, then bring them back.
+        XCTAssertTrue(app.buttons["Back"].waitForNonExistence(timeout: 15), "the controls hide by themselves")
+        app.buttons["vodStage"].tap()
         find(app.buttons["Back"])
         app.buttons["Back"].tap()
 

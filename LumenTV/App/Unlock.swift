@@ -25,7 +25,7 @@ final class Unlock {
 
     private var checked = false
     private var owned = false
-    private var trialStart: Date?
+    private(set) var trialStart: Date?
     @ObservationIgnored var onChange: () -> Void = {}
     @ObservationIgnored private var updates: Task<Void, Never>?
 

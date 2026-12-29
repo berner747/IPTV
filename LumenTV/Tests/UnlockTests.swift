@@ -55,6 +55,25 @@ final class UnlockTests: XCTestCase {
         XCTAssertEqual(reinstalled.status, .unlocked, "the App Store remembers the purchase")
     }
 
+    func testReinstallingKeepsTheSameTrial() async throws {
+        let u = await fresh()
+        await u.loadProducts()
+        let started = await u.buy(try XCTUnwrap(u.trial))
+        XCTAssertTrue(started, u.message ?? "")
+
+        // Nothing about the trial is stored by the app, so a new instance is what a reinstalled app sees.
+        let reinstalled = await fresh()
+        let later = Date().addingTimeInterval(8 * day)
+        XCTAssertEqual(reinstalled.status, .trial(daysLeft: 7))
+        XCTAssertEqual(reinstalled.status(at: later), .expired)
+
+        try await Task.sleep(for: .seconds(2))
+        let start = reinstalled.trialStart
+        await reinstalled.loadProducts()
+        _ = await reinstalled.buy(try XCTUnwrap(reinstalled.trial))
+        XCTAssertEqual(reinstalled.trialStart, start, "accepting the trial again must keep the first date")
+    }
+
     func testRefundLocksAgain() async throws {
         let u = await fresh()
         await u.loadProducts()
