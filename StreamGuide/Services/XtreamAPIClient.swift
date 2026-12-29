@@ -76,22 +76,22 @@ actor XtreamAPIClient {
         return response.epgListings ?? []
     }
 
-    func liveStreamURL(streamId: Int, preferHLS: Bool = true) -> URL {
+    nonisolated func liveStreamURL(streamId: Int, preferHLS: Bool = true) -> URL {
         let ext = preferHLS ? "m3u8" : "ts"
         return streamURL(path: "live", resourceId: String(streamId), fileExtension: ext)
     }
 
-    func movieStreamURL(streamId: Int, extension ext: String?) -> URL {
+    nonisolated func movieStreamURL(streamId: Int, extension ext: String?) -> URL {
         let fileExt = (ext?.isEmpty == false) ? ext! : "mp4"
         return streamURL(path: "movie", resourceId: String(streamId), fileExtension: fileExt)
     }
 
-    func seriesStreamURL(episodeId: String, extension ext: String?) -> URL {
+    nonisolated func seriesStreamURL(episodeId: String, extension ext: String?) -> URL {
         let fileExt = (ext?.isEmpty == false) ? ext! : "mp4"
         return streamURL(path: "series", resourceId: episodeId, fileExtension: fileExt)
     }
 
-    private func streamURL(path: String, resourceId: String, fileExtension: String) -> URL {
+    private nonisolated func streamURL(path: String, resourceId: String, fileExtension: String) -> URL {
         let encodedUser = credentials.username.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? credentials.username
         let encodedPass = credentials.password.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? credentials.password
         let raw = "\(credentials.normalizedServerURL)/\(path)/\(encodedUser)/\(encodedPass)/\(resourceId).\(fileExtension)"
