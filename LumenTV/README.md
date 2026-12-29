@@ -10,6 +10,19 @@ The native iPhone version of Lumen TV. It plays the IPTV service you already hav
 
 Needs iOS 17 or later.
 
+## Trial and unlock
+
+Free for 7 days, then a one-time $9.99. The trial starts when the person accepts it, because Apple's rule 3.1.1 asks for a free "7-day Trial" purchase. When it ends, browsing still works but nothing plays until the app is unlocked.
+
+Before selling the app, create two **non-consumable** in-app purchases in App Store Connect:
+
+| Product ID | Reference name | Price |
+|---|---|---|
+| `com.lumentv.app.trial7` | 7-day Trial | Free |
+| `com.lumentv.app.unlock` | Unlock forever | $9.99 |
+
+If you change the IDs, change them in `App/Unlock.swift` too. Builds you run from Xcode skip the trial, so your own phone stays unlocked.
+
 ## Put it on your iPhone
 
 You need a Mac with Xcode 16 or later.

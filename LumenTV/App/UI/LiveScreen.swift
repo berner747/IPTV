@@ -66,6 +66,9 @@ private struct PlayerStage: View {
             case .failed(let message):
                 ErrorView(title: "Couldn't play \(model.current?.name ?? "this channel")", message: message) { model.playback.retry() }
                     .background(.black.opacity(0.7))
+            case .idle where model.unlock.status == .notStarted || model.unlock.status == .expired:
+                Button(model.unlock.status == .expired ? "Your free trial has ended. Unlock" : "Start your 7-day free trial") { model.paywall = true }
+                    .buttonStyle(Pill(primary: true))
             case .idle where model.current == nil: Notice("Pick a channel to start watching.").allowsHitTesting(false)
             default: EmptyView()
             }
@@ -353,8 +356,12 @@ private struct ScheduleSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Watch") {
-                        model.tune(channel)
                         dismiss()
+                        Task {
+                            // The trial screen can't open until this one has closed.
+                            if !model.unlock.allowed { try? await Task.sleep(for: .seconds(0.7)) }
+                            model.tune(channel)
+                        }
                     }
                 }
             }

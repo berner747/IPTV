@@ -61,6 +61,14 @@ struct SettingsScreen: View {
                 } header: { Text("Playback") } footer: { Text("Lumen TV tries the other format by itself when one doesn't play. Change the User-Agent only if your provider asks for it.") }
                 .listRowBackground(Theme.panel)
 
+                SwiftUI.Section("Lumen TV") {
+                    Text(unlockText)
+                    if model.unlock.status != .unlocked {
+                        Button(model.unlock.status == .notStarted ? "Start free trial or unlock" : "Unlock forever") { model.paywall = true }
+                    }
+                }
+                .listRowBackground(Theme.panel)
+
                 SwiftUI.Section("About") {
                     Text("Lumen TV is a media player. It does not provide, sell or include any TV channels, movies or shows. You need your own subscription from an IPTV provider, and you are responsible for having the rights to the content you play.")
                     Text("Your service details are stored only on this iPhone. Playback uses VLCKit by VideoLAN, licensed under LGPL 2.1.")
@@ -80,6 +88,16 @@ struct SettingsScreen: View {
         .confirmationDialog("Remove \(removing?.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { s in
             Button("Remove", role: .destructive) { model.remove(s) }
         } message: { _ in Text("Its favorites, hidden categories and watch progress on this iPhone are removed too.") }
+    }
+
+    private var unlockText: String {
+        switch model.unlock.status {
+        case .checking: "Checking your purchase…"
+        case .notStarted: "Your 7-day free trial hasn't started"
+        case .trial(let days): "Free trial: \(days) \(days == 1 ? "day" : "days") left"
+        case .expired: "Your free trial has ended"
+        case .unlocked: model.unlock.open ? "Test build: no trial or payment needed" : "Unlocked. Thank you for your purchase!"
+        }
     }
 
     private func service(_ s: Source) -> some View {

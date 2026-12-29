@@ -47,6 +47,10 @@ struct Option: Identifiable, Hashable {
 @MainActor @Observable
 final class AppModel {
     let playback = Playback()
+    let unlock = Unlock()
+    var paywall = false
+    /// A movie or episode chosen before the trial or unlock, opened once that's done.
+    @ObservationIgnored private var waiting: VodRequest?
 
     var tab = AppTab.live {
         didSet { if tab != oldValue { tabChanged(from: oldValue) } }
@@ -64,7 +68,16 @@ final class AppModel {
         repo = active.map(Repo.init)
         readPerSource()
         playback.onEnded = { [weak self] in self?.vodEnded() }
+        unlock.onChange = { [weak self] in if self?.paywall == false { self?.resumeLive() } }
+        Task { await unlock.refresh() }
         if active == nil { tab = .settings } else { loadLive() }
+    }
+
+    func paywallClosed() {
+        let next = waiting
+        waiting = nil
+        guard unlock.allowed else { return }
+        if let next { open(next) } else { resumeLive() }
     }
 
     private func readPerSource() {
@@ -81,7 +94,7 @@ final class AppModel {
     }
 
     private func resumeLive() {
-        if tab == .live, vod == nil, playback.state == .idle, let current { tune(current) }
+        if tab == .live, vod == nil, unlock.allowed, playback.state == .idle, let current { tune(current) }
     }
 
     // MARK: Services
@@ -277,6 +290,11 @@ final class AppModel {
         guard let repo else { return }
         current = ch
         Store.putString(srcId, "last", ch.id)
+        guard unlock.allowed else {
+            playback.stop()
+            paywall = unlock.status != .checking
+            return
+        }
         playback.play(repo.liveUrls(ch), live: true, label: "Tuning to \(ch.name)…")
         fillShortGuide(ch)
     }
@@ -423,6 +441,12 @@ final class AppModel {
     }
 
     private func open(_ req: VodRequest) {
+        // The next episode of something already playing isn't cut off.
+        guard unlock.allowed || vod != nil else {
+            waiting = req
+            paywall = unlock.status != .checking
+            return
+        }
         saveProgress()
         playback.stop()
         vod = req

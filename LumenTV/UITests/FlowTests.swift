@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Walks through the app the way a person would, against TestSupport/mock_xtream.py on port 8790.
@@ -129,6 +130,41 @@ final class FlowTests: XCTestCase {
         app.buttons["channel-2"].tap()
         find(text("Couldn't play News 2"), 60)
         shot("07-channel-offline")
+    }
+
+    func testTrialThenUnlock() throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "TestSupport/LumenTV.storekit")
+        let store = try SKTestSession(contentsOf: file)
+        store.resetToDefaultState()
+        store.disableDialogs = true
+        store.clearTransactions()
+        defer { store.clearTransactions() }
+
+        app.terminate()
+        app.launchArguments = ["-resetForTests", "-testPurchases"]
+        app.launch()
+        connect()
+        app.buttons["channel-4"].tap()
+        find(app.buttons["Start 7-day free trial"])
+        XCTAssertTrue(text("unless you unlock Lumen TV for $9.99").exists, "the price is shown before the trial starts")
+        shot("14-trial-offer")
+        app.buttons["Start 7-day free trial"].tap()
+        waitForPlaying()
+
+        app.terminate()
+        app.launchArguments = ["-testPurchases", "-daysLater", "8"]
+        app.launch()
+        find(app.buttons["channel-4"])
+        app.buttons["channel-4"].tap()
+        find(app.buttons["Unlock forever for $9.99"])
+        XCTAssertFalse(app.buttons["Start 7-day free trial"].exists)
+        shot("15-trial-ended")
+        app.buttons["Unlock forever for $9.99"].tap()
+        waitForPlaying()
+        app.tabBars.buttons["Settings"].tap()
+        app.swipeUp()
+        find(text("Unlocked. Thank you"))
+        shot("16-unlocked")
     }
 
     func testShowsAndMovies() {

@@ -71,6 +71,7 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { model.vod != nil }, set: { if !$0 { model.closeVod() } })) {
             VodScreen().toast(model)
         }
+        .sheet(isPresented: $model.paywall, onDismiss: model.paywallClosed) { PaywallScreen() }
         .toast(model)
     }
 }
