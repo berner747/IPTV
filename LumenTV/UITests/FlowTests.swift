@@ -68,6 +68,8 @@ final class FlowTests: XCTestCase {
         for _ in 0..<10 {
             for owner in [app, system] where owner.buttons["Not Now"].exists {
                 owner.buttons["Not Now"].tap()
+                _ = owner.buttons["Not Now"].waitForNonExistence(timeout: 5)
+                Thread.sleep(forTimeInterval: 1.5) // taps are lost while the sheet slides away
                 return
             }
             Thread.sleep(forTimeInterval: 0.5)

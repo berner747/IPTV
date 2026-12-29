@@ -18,18 +18,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  streamguide:
-    name: StreamGuide build
-    runs-on: macos-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build for the simulator
-        run: |
-          set -o pipefail
-          xcodebuild build -project StreamGuide.xcodeproj -target StreamGuide \
-            -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning:|\*\* BUILD"
-
   lumentv:
     name: Lumen TV build and test
     runs-on: macos-latest
@@ -80,19 +68,22 @@ jobs:
           path: ~/out
 
   lumentv-device:
-    name: Lumen TV release build for iPhone
+    name: StreamGuide and Lumen TV release builds
     runs-on: macos-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: LumenTV
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
           path: ~/spm
           key: spm-vlckit-3.6.0
-      - name: Build without signing
+      - name: Build StreamGuide for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project StreamGuide.xcodeproj -target StreamGuide \
+            -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning:|\*\* BUILD"
+      - name: Build Lumen TV for iPhone without signing
+        working-directory: LumenTV
         run: |
           set -o pipefail
           xcodebuild build -project LumenTV.xcodeproj -scheme LumenTV -configuration Release \
