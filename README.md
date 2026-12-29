@@ -1,3 +1,5 @@
+> This repository also holds **Lumen TV for iPhone**, in [`LumenTV/`](LumenTV/README.md).
+
 # StreamGuide
 
 iOS IPTV app for Xtream Codes–compatible providers. Enter your portal link, username, and password to browse **Live TV**, **Movies**, **Series**, and an **EPG** guide.

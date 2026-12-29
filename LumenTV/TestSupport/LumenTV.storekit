@@ -1,0 +1,53 @@
+{
+  "identifier" : "4C554D54",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "0.00",
+      "familyShareable" : false,
+      "internalID" : "4C554D01",
+      "localizations" : [
+        {
+          "description" : "Use Lumen TV free for 7 days",
+          "displayName" : "7-day Trial",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.lumentv.app.trial7",
+      "referenceName" : "7-day Trial",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "4C554D02",
+      "localizations" : [
+        {
+          "description" : "Pay once to keep using Lumen TV",
+          "displayName" : "Unlock forever",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.lumentv.app.unlock",
+      "referenceName" : "Unlock forever",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

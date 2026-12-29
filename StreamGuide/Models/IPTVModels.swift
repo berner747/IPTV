@@ -444,7 +444,7 @@ struct EPGListing: Identifiable, Decodable, Hashable {
             id = UUID().uuidString
         }
         epgId = try? container.decode(String.self, forKey: .epgId)
-        title = decodeMaybeBase64((try? container.decode(String.self, forKey: .title)) ?? "Program")
+        title = decodeMaybeBase64(try? container.decode(String.self, forKey: .title)) ?? "Program"
         lang = try? container.decode(String.self, forKey: .lang)
         start = try? container.decode(String.self, forKey: .start)
         end = try? container.decode(String.self, forKey: .end)

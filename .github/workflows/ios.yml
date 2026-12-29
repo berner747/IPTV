@@ -1,0 +1,94 @@
+name: iOS
+
+on:
+  push:
+    paths:
+      - "StreamGuide/**"
+      - "StreamGuide.xcodeproj/**"
+      - "LumenTV/**"
+      - "!**.md"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lumentv:
+    name: Lumen TV build and test
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: LumenTV
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/spm
+          key: spm-vlckit-3.6.0
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project LumenTV.xcodeproj -scheme LumenTV \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ~/dd -clonedSourcePackagesDirPath ~/spm \
+            ARCHS=arm64 2>&1 | tee ~/build.log | grep -E "error:|warning:|\*\* " | sort -u
+      - name: Test
+        run: |
+          python3 TestSupport/mock_xtream.py 8790 > ~/mock.log 2>&1 &
+          # iOS 26.2: Apple's pretend App Store fails from the command line on the 26.5 simulator.
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS-26-2' in r for d in l if d['name'].startswith('iPhone') and 'Pro' in d['name'] and 'Max' not in d['name']]
+          print(found[-1]['udid'])")
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE"
+          xcrun simctl list devices booted
+          set -o pipefail
+          xcodebuild test-without-building -project LumenTV.xcodeproj -scheme LumenTV \
+            -destination "id=$DEVICE" -derivedDataPath ~/dd -clonedSourcePackagesDirPath ~/spm \
+            -parallel-testing-enabled NO -resultBundlePath ~/result.xcresult 2>&1 \
+            | tee ~/test.log | grep -E "error:|Test Case.*(passed|failed)|Executed|\*\* "
+      - name: Show the screen at each failure
+        if: failure()
+        run: |
+          xcrun simctl spawn booted log show --last 15m --info --style compact --predicate 'subsystem == "com.lumentv.app"' | cut -c1-250 | tail -150 || true
+          sed -n '/SCREEN-BEGIN/,/SCREEN-END/p' ~/test.log | cut -c1-220 | head -600 || true
+      - name: Collect screenshots
+        if: always()
+        run: |
+          mkdir -p ~/out
+          xcrun xcresulttool export attachments --path ~/result.xcresult --output-path ~/out/shots || true
+          cp ~/*.log ~/out/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lumen-tv-test-results
+          path: ~/out
+
+  lumentv-device:
+    name: StreamGuide and Lumen TV release builds
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/spm
+          key: spm-vlckit-3.6.0
+      - name: Build StreamGuide for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project StreamGuide.xcodeproj -target StreamGuide \
+            -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning:|\*\* BUILD"
+      - name: Build Lumen TV for iPhone without signing
+        working-directory: LumenTV
+        run: |
+          set -o pipefail
+          xcodebuild build -project LumenTV.xcodeproj -scheme LumenTV -configuration Release \
+            -destination 'generic/platform=iOS' -clonedSourcePackagesDirPath ~/spm \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|warning:|\*\* " | sort -u
